@@ -1,0 +1,3 @@
+pvporcupine
+faster-whisper
+pyttsx3
