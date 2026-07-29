@@ -1,3 +1,4 @@
+import time
 import sounddevice as sd
 
 SAMPLE_RATE = 16000
@@ -5,8 +6,6 @@ SAMPLE_RATE = 16000
 def callback(indata, frames, time, status):
     if status:
         print(status)
-
-    print(f"Received {frames} frames")
 
 print("Listening... Press Ctrl+C to stop.")
 
@@ -17,4 +16,4 @@ with sd.InputStream(
     callback=callback,
 ):
     while True:
-        pass
+        time.sleep(0.1)
