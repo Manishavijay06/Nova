@@ -45,3 +45,11 @@ class WakeWordDetector:
             
         is_detected = score > self.threshold
         return is_detected, score
+
+    def reset(self):
+        """
+        Resets the internal buffer of the model. 
+        Critical to call this after a wake word is detected so it doesn't trigger multiple times in a row down the pipeline!
+        """
+        if self.has_real_model:
+            self.model.reset()
