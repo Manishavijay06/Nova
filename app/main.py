@@ -1,6 +1,7 @@
 from microphone import MicrophoneStream
 from wakeword.detector import WakeWordDetector
-from speech.stt import CommandRecognizer
+from speech.recorder import CommandRecorder
+from speech.transcriber import SpeechTranscriber
 
 def main():
     print("WakeWordDetector\n│\n├── model\n├── threshold\n└── detect(audio)")
@@ -10,8 +11,9 @@ def main():
     # Milestone 1: Initialize the detector and load the model
     detector = WakeWordDetector(threshold=0.7)
 
-    # Initialize the speech recognizer
-    recognizer = CommandRecognizer()
+    # Initialize the speech components
+    recorder = CommandRecorder()
+    transcriber = SpeechTranscriber()
 
     # Milestone 2: Initialize the microphone stream
     print("Starting Windows Microphone...")
@@ -42,7 +44,8 @@ def main():
                 
                 # This naturally pauses the wake word checking for 3 seconds
                 # while reading 3 seconds worth of audio from the microphone
-                command = recognizer.listen_and_transcribe(mic, duration_seconds=3.0)
+                audio = recorder.record(mic, duration_seconds=3.0)
+                command = transcriber.transcribe(audio)
                 
                 print(f"\n=> Command Intended: {command}\n")
                 
