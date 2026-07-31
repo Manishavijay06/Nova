@@ -2,6 +2,7 @@ from microphone import MicrophoneStream
 from wakeword.detector import WakeWordDetector
 from speech.recorder import CommandRecorder
 from speech.transcriber import SpeechTranscriber
+from parser.intent import parse_command
 
 def main():
     print("WakeWordDetector\n│\n├── model\n├── threshold\n└── detect(audio)")
@@ -45,9 +46,12 @@ def main():
                 # This naturally pauses the wake word checking for 3 seconds
                 # while reading 3 seconds worth of audio from the microphone
                 audio = recorder.record(mic, duration_seconds=3.0)
-                command = transcriber.transcribe(audio)
+                command_text = transcriber.transcribe(audio)
                 
-                print(f"\n=> Command Intended: {command}\n")
+                print(f"\n=> Whisper Output: {command_text}")
+                
+                parsed_command = parse_command(command_text)
+                print(f"=> Parsed Intent: {parsed_command}\n")
                 
                 print("Resuming listening...\n")
                 
