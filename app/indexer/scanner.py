@@ -11,12 +11,7 @@ def get_target_directories() -> List[str]:
     """Retrieve the list of base directories to scan."""
     home_dir = os.path.expanduser("~")
     dirs = [
-        os.path.join(home_dir, "Desktop"),
-        os.path.join(home_dir, "Documents"),
-        os.path.join(home_dir, "Music"),
-        os.path.join(home_dir, "Pictures"),
-        os.path.join(home_dir, "Videos"),
-        "D:\\"
+        os.path.join(home_dir, "Downloads")
     ]
     return [d for d in dirs if os.path.exists(d)]
 
@@ -30,39 +25,44 @@ def scan_system():
     batch = []
     
     for target in targets:
-        # Use a stack for fast non-recursive traversal
-        stack = [target]
-        while stack:
-            current_dir = stack.pop()
+        # Use os.walk for recursive bottom-up / top-down directory traversal
+        # followlinks=True is critical on Windows to travel through junctions like 'My Music'
+        for root, dirs, files in os.walk(target, followlinks=True):
+            # 1. Store the current folder's path (root) 
             try:
-                with os.scandir(current_dir) as entries:
-                    for entry in entries:
-                        try:
-                            # entry.stat() is fast as it uses cached data on Windows
-                            stat = entry.stat()
-                            is_dir = entry.is_dir()
-                            
-                            batch.append((
-                                str(uuid.uuid4()),
-                                entry.name,
-                                stat.st_ctime,
-                                stat.st_mtime,
-                                entry.path,
-                                1 if is_dir else 0
-                            ))
-                            
-                            if is_dir:
-                                stack.append(entry.path)
-                                
-                        except (PermissionError, FileNotFoundError, OSError):
-                            continue
-                            
-                        if len(batch) >= BATCH_SIZE:
-                            cursor.executemany(INSERT_OR_IGNORE_FILE, batch)
-                            conn.commit()
-                            batch.clear()
+                stat_root = os.stat(root)
+                batch.append((
+                    str(uuid.uuid4()),
+                    os.path.basename(root) or root,  # Fallback to full root if it has no basename (like D:\)
+                    stat_root.st_ctime,
+                    stat_root.st_mtime,
+                    root,
+                    1
+                ))
             except (PermissionError, FileNotFoundError, OSError):
-                continue
+                pass
+                
+            # 2. Store all files within the current folder
+            for f in files:
+                file_path = os.path.join(root, f)
+                try:
+                    stat = os.stat(file_path)
+                    batch.append((
+                        str(uuid.uuid4()),
+                        f,
+                        stat.st_ctime,
+                        stat.st_mtime,
+                        file_path,
+                        0
+                    ))
+                except (PermissionError, FileNotFoundError, OSError):
+                    continue
+
+            # Batch insert to DB
+            if len(batch) >= BATCH_SIZE:
+                cursor.executemany(INSERT_OR_IGNORE_FILE, batch)
+                conn.commit()
+                batch.clear()
                 
     # Insert any remaining records
     if batch:

@@ -38,4 +38,4 @@ def print_records(limit=20):
     conn.close()
 
 if __name__ == "__main__":
-    print_records(20)
+    print_records(200)
